@@ -7,9 +7,10 @@ import type { FirestoreOrder } from "@/components/order-popup-panel"
 
 interface OrdersPageProps {
   realtimeOrders: FirestoreOrder[]
+  onBack: () => void
 }
 
-export function OrdersPage({ realtimeOrders }: OrdersPageProps) {
+export function OrdersPage({ realtimeOrders, onBack }: OrdersPageProps) {
   const [activeTab, setActiveTab] = useState<"today" | "past">("today")
   const [selectedOrder, setSelectedOrder] = useState<FirestoreOrder | null>(null)
 
@@ -38,7 +39,7 @@ export function OrdersPage({ realtimeOrders }: OrdersPageProps) {
       <div className="bg-card px-4 pt-5 pb-0 shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <button className="text-card-foreground" aria-label="Go back">
+            <button onClick={onBack} className="text-card-foreground" aria-label="Go back">
               <ChevronLeft className="w-6 h-6" />
             </button>
           </div>

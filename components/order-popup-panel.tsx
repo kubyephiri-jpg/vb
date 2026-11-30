@@ -30,6 +30,8 @@ export interface FirestoreOrder {
   rejectionReason?: RejectionReason
   autoRejected?: boolean
   driverStatus?: string
+  driverId?: string
+  driverToPickupPolyline?: string | null
   driverSnapshot?: {
     brand?: string
     carImage?: string

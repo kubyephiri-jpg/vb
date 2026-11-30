@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from "react"
 import { toast } from "sonner"
 
-const parents: Record<string, string> = { addProduct: "products", products: "settings", openingHours: "settings", storeInfo: "settings", pendingOrders: "notifications", driverAssigned: "notifications", payments: "notifications" }
+const parents: Record<string, string> = { addProduct: "products", products: "settings", openingHours: "settings", storeInfo: "settings", pendingOrders: "notifications", driverAssigned: "notifications", payments: "notifications", aletwendeMessages: "notifications" }
 
 export function useBackGuard(activePage: string, setActivePage: (page: string) => void, popupExpanded: boolean, minimizePopup: () => void, enabled = true, hasPopup = false) {
   const lastBackRef = useRef(0)

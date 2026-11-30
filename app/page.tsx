@@ -19,6 +19,10 @@ import { StoreInfoPage } from "@/components/store-info-page"
 import { PendingOrdersPage } from "@/components/pending-orders-page"
 import { DriverAssignedPage } from "@/components/driver-assigned-page"
 import { PaymentsPage } from "@/components/payments-page"
+import { AletwendeMessagesPage } from "@/components/aletwende-messages-page"
+import { ReviewOverlay } from "@/components/review-overlay"
+import { useStoreNotifications } from "@/hooks/use-store-notifications"
+import { useStoreReview } from "@/hooks/use-store-review"
 import { BottomNavigation } from "@/components/bottom-navigation"
 import { OrderPopupPanel } from "@/components/order-popup-panel"
 import { useRealtimeOrders } from "@/hooks/use-realtime-orders"
@@ -59,7 +63,16 @@ export default function MerchantApp() {
   } = useRealtimeOrders(currentUserId)
   const { toast } = useToast()
   const [popupHidden, setPopupHidden] = useState(false)
-  useBackGuard(activePage, setActivePage, !popupHidden, () => setPopupHidden(false), isAuthenticated, Boolean(pendingOrderForPopup))
+  const aletwende = useStoreNotifications(currentUserId)
+  const review = useStoreReview(currentUserId)
+  const startAfreshRef = useRef(false)
+  const lastPageRef = useRef("dashboard")
+  const activePageNowRef = useRef("dashboard")
+  // hardware back from Aletwende Messages returns to wherever it was opened from (Notifications or Settings)
+  const guardSetActivePage = useCallback((p: string) => {
+    setActivePage(activePageNowRef.current === "aletwendeMessages" && p === "notifications" ? lastPageRef.current : p)
+  }, [])
+  useBackGuard(activePage, guardSetActivePage, !popupHidden, () => setPopupHidden(false), isAuthenticated, Boolean(pendingOrderForPopup))
 
   useEffect(() => {
     if (!lastCancellation) return
@@ -72,6 +85,11 @@ export default function MerchantApp() {
       dismissPopup()
     }
   }, [lastCancellation, pendingOrderForPopup, dismissPopup, toast])
+
+  useEffect(() => {
+    activePageNowRef.current = activePage
+    if (activePage !== "aletwendeMessages") lastPageRef.current = activePage
+  }, [activePage])
 
   const pageOrder = ["dashboard", "orders", "notifications", "payments", "settings"]
 
@@ -196,7 +214,8 @@ export default function MerchantApp() {
         setCurrentUserId(null)
         setPopupHidden(false)
         setIsAuthenticated(false)
-        setAuthPage("welcome")
+        setAuthPage(startAfreshRef.current ? "signup" : "welcome")
+        startAfreshRef.current = false
         // Reset store data to placeholder
         setStoreData(placeholderStoreData)
       }
@@ -440,6 +459,8 @@ export default function MerchantApp() {
     if (activePage === "addProduct") {
       setEditingProduct(null)
       setActivePage("products")
+    } else if (activePage === "aletwendeMessages") {
+      setActivePage(lastPageRef.current === "settings" ? "settings" : "notifications")
     } else if (["products", "openingHours", "storeInfo"].includes(activePage)) {
       setActivePage("settings")
     } else {
@@ -448,7 +469,7 @@ export default function MerchantApp() {
   }, [activePage])
 
   // Determine if bottom nav should be hidden
-  const hideBottomNav = ["products", "addProduct", "openingHours", "storeInfo", "pendingOrders", "driverAssigned", "payments"].includes(activePage)
+  const hideBottomNav = ["aletwendeMessages", "products", "addProduct", "openingHours", "storeInfo", "pendingOrders", "driverAssigned", "payments"].includes(activePage)
 
   // Show loading state while checking auth
   if (isLoading) {
@@ -496,6 +517,26 @@ export default function MerchantApp() {
         <Toaster />
         <CallOverlay />
         <NativeCallsBoot onOpenOrders={() => setActivePage("orders")} />
+      <ReviewOverlay
+        status={review.status}
+        reason={review.reason}
+        justApproved={review.justApproved}
+        onDismissApproved={review.dismissApproved}
+        onLogout={handleLogout}
+        onStartAfresh={() => { startAfreshRef.current = true; setIsAuthenticated(false); setAuthPage("signup") }}
+      />
+      {/* A message from Aletwende (personal) */}
+      {aletwende.popup && review.status !== "pending" && review.status !== "rejected" && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 px-6">
+          <div className="w-full max-w-sm rounded-2xl bg-card p-5 shadow-2xl">
+            <p className="text-xs font-bold uppercase tracking-wide text-primary">A message from Aletwende</p>
+            <h3 className="mt-2 text-base font-bold text-card-foreground">{aletwende.popup.title}</h3>
+            <p className="mt-1 line-clamp-6 whitespace-pre-line text-sm text-muted-foreground">{aletwende.popup.body}</p>
+            <button onClick={() => { aletwende.dismissPopup(); setActivePage("aletwendeMessages") }} className="mt-4 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">Open</button>
+            <button onClick={aletwende.dismissPopup} className="mt-2 w-full text-sm text-muted-foreground">Later</button>
+          </div>
+        </div>
+      )}
       {/* Global Order Popup Panel */}
       {pendingOrderForPopup && (
         <OrderPopupPanel
@@ -528,6 +569,7 @@ export default function MerchantApp() {
           {activePage === "orders" && (
           <OrdersPage
               realtimeOrders={allOrders}
+              onBack={() => { setDirection("left"); setActivePage("dashboard") }}
             />
           )}
           {activePage === "notifications" && (
@@ -539,12 +581,20 @@ export default function MerchantApp() {
               onCategoryViewed={(category) => markCategoryViewed(category, category === "new_order" ? latestPending?.id : category === "payment_captured" ? latestPayment?.id : latestDriver?.id)}
               onMarkAllRead={handleMarkAllRead}
               onNavigate={handleNavigate}
+              onBack={() => { setDirection("left"); setActivePage("dashboard") }}
+              aletwendeLatest={aletwende.items[0] ?? null}
+              aletwendeUnread={aletwende.unread}
             />
+          )}
+          {activePage === "aletwendeMessages" && (
+            <AletwendeMessagesPage items={aletwende.items} onBack={handleBack} onOpened={aletwende.markAllRead} onReply={aletwende.sendReply} />
           )}
           {activePage === "settings" && (
             <SettingsPage
               onLogout={handleLogout}
               onNavigate={handleSettingsNavigate}
+              onBack={() => { setDirection("left"); setActivePage("dashboard") }}
+              messagesBadge={aletwende.unread}
             />
           )}
           {activePage === "products" && currentUserId && (
@@ -593,7 +643,7 @@ export default function MerchantApp() {
             <PendingOrdersPage pendingOrders={pendingOrders} acceptedOrders={acceptedOrders} onBack={() => { setDirection("left"); setActivePage("notifications") }} />
           )}
   {activePage === "driverAssigned" && (
-  <DriverAssignedPage orders={allOrders} onBack={() => { setDirection("left"); setActivePage("notifications") }} />
+  <DriverAssignedPage orders={allOrders} storeLocation={storeData.storeInfo.storeLocation ?? null} onBack={() => { setDirection("left"); setActivePage("notifications") }} />
   )}
   {activePage === "payments" && (
   <PaymentsPage orders={allOrders} onBack={() => { setDirection("left"); setActivePage("notifications") }} />
@@ -609,6 +659,7 @@ export default function MerchantApp() {
           activePage={activePage}
           onNavigate={handleNavigate}
           notificationCount={unreadCount}
+          settingsBadge={aletwende.unread}
         />
       )}
 

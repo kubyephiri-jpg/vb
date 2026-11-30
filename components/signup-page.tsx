@@ -2,11 +2,10 @@
 
 import { useState, useCallback, useEffect, useRef } from "react"
 import { Mail, Lock, Phone, Search, ChevronLeft, User, Store, MapPin } from "lucide-react"
-import { createUserWithEmailAndPassword } from "firebase/auth"
-import { doc, setDoc, serverTimestamp } from "firebase/firestore"
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore"
 import { auth, db } from "@/lib/firebase"
 import { isAddressSearchConfigured, normalizeCoords, resolveAddressCoords, reverseGeocode, searchAddress, type AddressSuggestion } from "@/lib/address-service"
-import { NO_POSTER } from "@/lib/video-poster"
 interface SignupPageProps {
   onSignupSuccess: (userData: {
     uid: string
@@ -217,8 +216,19 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
 
     try {
       // Create Firebase Auth account
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password)
-      const uid = userCredential.user.uid
+      let uid: string
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+        uid = userCredential.user.uid
+      } catch (e) {
+        // The account may exist from an earlier attempt that stopped before the store was saved.
+        // If it has no store document, finish it now instead of blocking the email forever.
+        if (!(e instanceof Error) || !e.message.includes("email-already-in-use")) throw e
+        const existing = await signInWithEmailAndPassword(auth, email, password)
+        const had = await getDoc(doc(db, "stores", existing.user.uid))
+        if (had.exists()) throw e
+        uid = existing.user.uid
+      }
 
       // Create Firestore document
       await setDoc(doc(db, "stores", uid), {
@@ -239,6 +249,10 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
         addressPlaceId: addressPlaceId || null,
         rating: 0,
         reviewCount: 0,
+        // Aletwende approves every new store before it can trade
+        verificationStatus: "pending",
+        registrationCompleted: true,
+        registrationStep: 2,
         createdAt: serverTimestamp(),
         // Future fields ready for expansion
         logo: "",
@@ -300,7 +314,6 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
         loop
         muted
         playsInline
-        poster={NO_POSTER}
         preload="auto"
         onError={(event) => console.warn("Background video failed to load", event.currentTarget.src)}
         className="absolute inset-0 z-0 size-full object-cover object-center"

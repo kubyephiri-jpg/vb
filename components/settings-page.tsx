@@ -19,6 +19,8 @@ import {
 interface SettingsPageProps {
   onLogout: () => void
   onNavigate: (page: string) => void
+  onBack: () => void
+  messagesBadge?: number
 }
 
 const settingsItems = [
@@ -80,10 +82,10 @@ const settingsItems = [
     id: "settingsNotificationsButton",
     icon: Bell,
     label: "Notifications",
-    description: "Manage order notifications and alerts",
+    description: "Messages from Aletwende and order alerts",
     color: "bg-[#eab308]/15",
     iconColor: "text-[#eab308]",
-    navigateTo: null,
+    navigateTo: "aletwendeMessages",
   },
   {
     id: "securitySettingsButton",
@@ -96,7 +98,7 @@ const settingsItems = [
   },
 ]
 
-export function SettingsPage({ onLogout, onNavigate }: SettingsPageProps) {
+export function SettingsPage({ onLogout, onNavigate, onBack, messagesBadge = 0 }: SettingsPageProps) {
   const [permissions, setPermissions] = useState<{ notifications: boolean; fullScreen: boolean; batteryIgnored: boolean; microphone: boolean } | null>(null)
   useEffect(() => {
     if (!isNative()) return
@@ -118,7 +120,7 @@ export function SettingsPage({ onLogout, onNavigate }: SettingsPageProps) {
       <div className="bg-card px-4 pt-5 pb-4 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button className="text-card-foreground" aria-label="Go back">
+            <button onClick={onBack} className="text-card-foreground" aria-label="Go back">
               <ChevronLeft className="w-6 h-6" />
             </button>
             <h1 className="text-2xl font-bold text-card-foreground">Settings</h1>
@@ -158,6 +160,9 @@ export function SettingsPage({ onLogout, onNavigate }: SettingsPageProps) {
                 <p className="text-sm font-semibold text-card-foreground">{item.label}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
               </div>
+              {item.id === "settingsNotificationsButton" && messagesBadge > 0 && (
+                <span className="min-w-5 h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center">{messagesBadge > 9 ? "9+" : messagesBadge}</span>
+              )}
               <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
             </button>
           ))}

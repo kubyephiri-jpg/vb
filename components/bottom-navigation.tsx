@@ -6,6 +6,7 @@ interface BottomNavigationProps {
   activePage: string
   onNavigate: (page: string) => void
   notificationCount?: number
+  settingsBadge?: number
 }
 
 const navItems = [
@@ -15,7 +16,7 @@ const navItems = [
   { id: "navSettings", page: "settings", label: "Settings", icon: Settings },
 ]
 
-export function BottomNavigation({ activePage, onNavigate, notificationCount = 0 }: BottomNavigationProps) {
+export function BottomNavigation({ activePage, onNavigate, notificationCount = 0, settingsBadge = 0 }: BottomNavigationProps) {
   return (
     <nav className="bg-nav-bg border-t border-border px-2 py-2 shrink-0" role="navigation" aria-label="Main navigation">
       <div className="flex items-center justify-around">
@@ -34,6 +35,11 @@ export function BottomNavigation({ activePage, onNavigate, notificationCount = 0
             >
               <div className="relative">
                 <item.icon className={`w-5 h-5 transition-all duration-200 ${isActive ? "stroke-[2.5]" : ""}`} />
+                {item.page === "settings" && settingsBadge > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 bg-destructive text-destructive-foreground text-[8px] font-bold rounded-full flex items-center justify-center">
+                    {settingsBadge > 9 ? "9+" : settingsBadge}
+                  </span>
+                )}
                 {item.page === "notifications" && notificationCount > 0 && (
                   <span className="absolute -top-1.5 -right-2 w-4 h-4 bg-destructive text-destructive-foreground text-[8px] font-bold rounded-full flex items-center justify-center">
                     {notificationCount}
