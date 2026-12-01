@@ -120,7 +120,7 @@ export function SettingsPage({ onLogout, onNavigate, onBack, messagesBadge = 0 }
       <div className="bg-card px-4 pt-5 pb-4 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={onBack} className="text-card-foreground" aria-label="Go back">
+            <button type="button" onClick={onBack} className="-m-3 flex size-12 items-center justify-center text-card-foreground" aria-label="Go back">
               <ChevronLeft className="w-6 h-6" />
             </button>
             <h1 className="text-2xl font-bold text-card-foreground">Settings</h1>

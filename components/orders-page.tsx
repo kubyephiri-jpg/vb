@@ -39,7 +39,7 @@ export function OrdersPage({ realtimeOrders, onBack }: OrdersPageProps) {
       <div className="bg-card px-4 pt-5 pb-0 shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <button onClick={onBack} className="text-card-foreground" aria-label="Go back">
+            <button type="button" onClick={onBack} className="-m-3 flex size-12 items-center justify-center text-card-foreground" aria-label="Go back">
               <ChevronLeft className="w-6 h-6" />
             </button>
           </div>
